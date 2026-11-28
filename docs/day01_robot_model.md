@@ -62,3 +62,16 @@ receives nothing from a best-effort publisher, so sensor subscribers use the sen
 7. Why might a subscriber get no messages from a Gazebo sensor topic? (topic not bridged, QoS mismatch)
 8. What does ros_gz_bridge do, and why is it needed with Gazebo Harmonic?
 9. What is `use_sim_time`, and what goes wrong if one node uses it and another does not?
+
+## What we saw on the first run
+- All sensors alive: LiDAR 8–9 Hz, odometry 43–44 Hz, depth camera 13–14 Hz (about 10 % below the
+  set rates because Gazebo ran slightly slower than real time).
+- **Wheel slip.** The robot drove into the pillar and stopped, but its wheels kept turning: odometry
+  kept counting and ended about 3.6 m wrong, while the LiDAR distance to the pillar showed where the
+  robot really was. Wheel odometry measures wheel rotation, not motion; SLAM and localisation (Days 3–4)
+  correct it by matching the LiDAR against a map.
+- **A useless first depth check.** "Closest point on the centre line" was always the floor just in front
+  (0.14 m), so it could never show an obstacle. The fix: turn each depth pixel into a 3D point in the
+  robot frame and classify it by its height above the floor (obstacle above +3 cm, drop below −3 cm).
+  A step down is reported where the floor ends, because the edge hides the lower floor just behind it.
+- Interview takeaway: always ask what a number can and cannot tell you before trusting it.
