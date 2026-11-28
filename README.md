@@ -32,3 +32,4 @@ ROS 2 Jazzy · Gazebo Harmonic · Ubuntu 24.04 · Python · Nav2 · slam_toolbox
     ros2 run guide_dog_robot sensor_check.py
 
 Learning notes for every day are in [docs/](docs/).
+# guide-dog-robot
