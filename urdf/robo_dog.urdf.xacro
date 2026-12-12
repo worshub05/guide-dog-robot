@@ -1,0 +1,211 @@
+<?xml version="1.0"?>
+<!--
+  robo_dog: a four-legged robot built from scratch.
+  12 joints = 4 legs x (hip, thigh, calf).
+  Frames: x forward, y left, z up. Legs: FL front-left, FR front-right, RL rear-left, RR rear-right.
+  Zero pose = legs hang straight down. Knees bend backward (calf angle is negative).
+-->
+<robot name="robo_dog" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== Dimensions (metres, kilograms) ===== -->
+  <xacro:property name="body_l" value="0.40"/>
+  <xacro:property name="body_w" value="0.20"/>
+  <xacro:property name="body_h" value="0.10"/>
+  <xacro:property name="body_m" value="6.0"/>
+
+  <xacro:property name="hip_x" value="0.17"/>     <!-- hip joint distance from body centre, forward/back -->
+  <xacro:property name="hip_y" value="0.06"/>     <!-- hip joint distance from body centre, sideways -->
+  <xacro:property name="hip_out" value="0.06"/>   <!-- thigh sits this far outside the hip joint -->
+  <xacro:property name="hip_r" value="0.04"/>
+  <xacro:property name="hip_m" value="0.5"/>
+
+  <xacro:property name="thigh_l" value="0.18"/>   <!-- L1 in the kinematics -->
+  <xacro:property name="thigh_m" value="0.8"/>
+  <xacro:property name="calf_l" value="0.18"/>    <!-- L2 in the kinematics -->
+  <xacro:property name="calf_m" value="0.3"/>
+  <xacro:property name="foot_r" value="0.02"/>
+
+  <!-- ===== Colours ===== -->
+  <material name="body_orange"><color rgba="0.95 0.55 0.15 1"/></material>
+  <material name="dark_grey"><color rgba="0.20 0.20 0.22 1"/></material>
+  <material name="light_grey"><color rgba="0.70 0.70 0.72 1"/></material>
+  <material name="black"><color rgba="0.05 0.05 0.05 1"/></material>
+
+  <!-- ===== Inertia helpers ===== -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+             iyy="${m*(x*x+z*z)/12}" iyz="0"
+             izz="${m*(x*x+y*y)/12}"/>
+  </xacro:macro>
+
+  <!-- ===== Body ===== -->
+  <!-- base_link has no mass (KDL prefers a massless root); the trunk carries the body mass. -->
+  <link name="base_link"/>
+
+  <joint name="trunk_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="trunk"/>
+  </joint>
+
+  <link name="trunk">
+    <visual>
+      <geometry><box size="${body_l} ${body_w} ${body_h}"/></geometry>
+      <material name="body_orange"/>
+    </visual>
+    <!-- a small "head" block so you can see which way is forward -->
+    <visual>
+      <origin xyz="${body_l/2 + 0.03} 0 0.03"/>
+      <geometry><box size="0.06 0.12 0.06"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <collision>
+      <geometry><box size="${body_l} ${body_w} ${body_h}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${body_m}"/>
+      <xacro:box_inertia m="${body_m}" x="${body_l}" y="${body_w}" z="${body_h}"/>
+    </inertial>
+  </link>
+
+  <!-- ===== One leg: hip (abduction, about x), thigh (about y), calf (about y) ===== -->
+  <xacro:macro name="leg" params="prefix x_sign y_sign">
+
+    <joint name="${prefix}_hip_joint" type="revolute">
+      <parent link="trunk"/>
+      <child link="${prefix}_hip"/>
+      <origin xyz="${x_sign*hip_x} ${y_sign*hip_y} 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.8" upper="0.8" effort="30" velocity="20"/>
+      <dynamics damping="0.1"/>
+    </joint>
+
+    <link name="${prefix}_hip">
+      <visual>
+        <origin xyz="0 ${y_sign*hip_out/2} 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${hip_r}" length="${hip_out}"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <inertial>
+        <origin xyz="0 ${y_sign*hip_out/2} 0"/>
+        <mass value="${hip_m}"/>
+        <xacro:box_inertia m="${hip_m}" x="${2*hip_r}" y="${hip_out}" z="${2*hip_r}"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}_thigh_joint" type="revolute">
+      <parent link="${prefix}_hip"/>
+      <child link="${prefix}_thigh"/>
+      <origin xyz="0 ${y_sign*hip_out} 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.6" upper="2.6" effort="30" velocity="20"/>
+      <dynamics damping="0.1"/>
+    </joint>
+
+    <link name="${prefix}_thigh">
+      <visual>
+        <origin xyz="0 0 ${-thigh_l/2}"/>
+        <geometry><box size="0.04 0.03 ${thigh_l}"/></geometry>
+        <material name="light_grey"/>
+      </visual>
+      <inertial>
+        <origin xyz="0 0 ${-thigh_l/2}"/>
+        <mass value="${thigh_m}"/>
+        <xacro:box_inertia m="${thigh_m}" x="0.04" y="0.03" z="${thigh_l}"/>
+      </inertial>
+    </link>
+
+    <joint name="${prefix}_calf_joint" type="revolute">
+      <parent link="${prefix}_thigh"/>
+      <child link="${prefix}_calf"/>
+      <origin xyz="0 0 ${-thigh_l}"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-2.7" upper="0.0" effort="30" velocity="20"/>
+      <dynamics damping="0.1"/>
+    </joint>
+
+    <!-- The foot sphere lives in the calf link, so its friction settings are not lost
+         when Gazebo merges fixed joints. -->
+    <link name="${prefix}_calf">
+      <visual>
+        <origin xyz="0 0 ${-calf_l/2}"/>
+        <geometry><box size="0.025 0.02 ${calf_l}"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <visual>
+        <origin xyz="0 0 ${-calf_l}"/>
+        <geometry><sphere radius="${foot_r}"/></geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-calf_l}"/>
+        <geometry><sphere radius="${foot_r}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${-calf_l/2}"/>
+        <mass value="${calf_m}"/>
+        <xacro:box_inertia m="${calf_m}" x="0.025" y="0.02" z="${calf_l}"/>
+      </inertial>
+    </link>
+
+    <!-- Foot frame (for TF and, later, for the gait code). No mass. -->
+    <joint name="${prefix}_foot_joint" type="fixed">
+      <parent link="${prefix}_calf"/>
+      <child link="${prefix}_foot"/>
+      <origin xyz="0 0 ${-calf_l}"/>
+    </joint>
+    <link name="${prefix}_foot"/>
+
+    <!-- Rubber-like grip on the foot -->
+    <gazebo reference="${prefix}_calf">
+      <mu1>1.2</mu1>
+      <mu2>1.2</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:leg prefix="FL" x_sign="1"  y_sign="1"/>
+  <xacro:leg prefix="FR" x_sign="1"  y_sign="-1"/>
+  <xacro:leg prefix="RL" x_sign="-1" y_sign="1"/>
+  <xacro:leg prefix="RR" x_sign="-1" y_sign="-1"/>
+
+  <!-- ===== Start pose: crouched ("lying down"), feet 0.16 m below the hips =====
+       Same inverse kinematics as robo_dog/kinematics.py, done inside xacro. -->
+  <xacro:property name="crouch_h" value="0.16"/>
+  <xacro:property name="crouch_calf"
+      value="${-acos((crouch_h*crouch_h - thigh_l*thigh_l - calf_l*calf_l) / (2*thigh_l*calf_l))}"/>
+  <xacro:property name="crouch_thigh"
+      value="${-atan2(calf_l*sin(crouch_calf), thigh_l + calf_l*cos(crouch_calf))}"/>
+
+  <!-- ===== ros2_control: every joint takes a position command ===== -->
+  <xacro:macro name="joint_ctrl" params="name start">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${start}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="leg_ctrl" params="prefix">
+    <xacro:joint_ctrl name="${prefix}_hip_joint" start="0.0"/>
+    <xacro:joint_ctrl name="${prefix}_thigh_joint" start="${crouch_thigh}"/>
+    <xacro:joint_ctrl name="${prefix}_calf_joint" start="${crouch_calf}"/>
+  </xacro:macro>
+
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <xacro:leg_ctrl prefix="FL"/>
+    <xacro:leg_ctrl prefix="FR"/>
+    <xacro:leg_ctrl prefix="RL"/>
+    <xacro:leg_ctrl prefix="RR"/>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find robo_dog)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

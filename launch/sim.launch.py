@@ -1,0 +1,78 @@
+"""Start Gazebo, spawn robo_dog, and load its leg controllers.
+
+    ros2 launch robo_dog sim.launch.py
+"""
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, RegisterEventHandler
+from launch.event_handlers import OnProcessExit
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import Command, LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+
+
+def generate_launch_description():
+    pkg = get_package_share_directory('robo_dog')
+    xacro_file = os.path.join(pkg, 'urdf', 'robo_dog.urdf.xacro')
+    robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
+
+    world = LaunchConfiguration('world')
+
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')),
+        launch_arguments={'gz_args': ['-r ', world]}.items(),
+    )
+
+    robot_state_publisher = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        parameters=[{'robot_description': robot_description, 'use_sim_time': True}],
+        output='screen',
+    )
+
+    # The dog spawns crouched: feet 0.16 m below the hips, plus a 0.02 m foot radius.
+    # Drop it from just above that.
+    spawn = Node(
+        package='ros_gz_sim',
+        executable='create',
+        arguments=['-topic', 'robot_description', '-name', 'robo_dog', '-z', '0.22'],
+        output='screen',
+    )
+
+    clock_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
+        output='screen',
+    )
+
+    joint_state_broadcaster = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['joint_state_broadcaster'],
+        output='screen',
+    )
+
+    leg_controller = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['leg_controller'],
+        output='screen',
+    )
+
+    return LaunchDescription([
+        DeclareLaunchArgument('world', default_value='empty.sdf',
+                              description='Gazebo world file'),
+        gazebo,
+        robot_state_publisher,
+        clock_bridge,
+        spawn,
+        # Controllers can only load after the robot (and its ros2_control plugin) exists.
+        RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[joint_state_broadcaster])),
+        RegisterEventHandler(OnProcessExit(target_action=joint_state_broadcaster,
+                                           on_exit=[leg_controller])),
+    ])

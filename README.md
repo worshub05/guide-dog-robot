@@ -1,0 +1,16 @@
+# robo_dog: a four-legged guide dog robot, built from scratch
+
+A quadruped robot designed, modelled and controlled from scratch in ROS 2 Jazzy and Gazebo Harmonic:
+our own 12-joint body, our own leg kinematics and (next) our own walking gait.
+The goal is a guide dog for visually impaired people: it walks, sees low obstacles and drops,
+and guides its user by a handle.
+
+## Run it (Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic)
+
+## Robot
+- 12 DOF: hip (sideways), thigh and calf (forward/back) on each leg
+- Body 40 x 20 x 10 cm, legs 18 + 18 cm, 12.4 kg
+- Position-controlled joints through ros2_control (gz_ros2_control)
+
+## Progress
+- Day 1: body model, own inverse kinematics, stands up from lying down ([notes](docs/day01_dog_model.md))
