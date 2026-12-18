@@ -14,3 +14,4 @@ and guides its user by a handle.
 
 ## Progress
 - Day 1: body model, own inverse kinematics, stands up from lying down ([notes](docs/day01_dog_model.md))
+- Day 3: full 3D leg kinematics with the hip joint, adjustable stance width ([notes](docs/day03_leg_3d.md))

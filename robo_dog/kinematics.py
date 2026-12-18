@@ -11,10 +11,12 @@ Foot position in the thigh-joint frame (x forward, z up):
 """
 import math
 
-L1 = 0.18  # thigh length (m), must match thigh_l in the URDF
-L2 = 0.18  # calf length (m), must match calf_l in the URDF
+L1 = 0.18       # thigh length (m), must match thigh_l in the URDF
+L2 = 0.18       # calf length (m), must match calf_l in the URDF
+HIP_OUT = 0.06  # thigh sits this far outside the hip axis (m), must match hip_out in the URDF
 
 LEGS = ['FL', 'FR', 'RL', 'RR']
+SIDE = {'FL': 1, 'FR': -1, 'RL': 1, 'RR': -1}  # +1 left (y > 0), -1 right
 # Same order as config/controllers.yaml
 JOINT_ORDER = [f'{leg}_{part}_joint' for leg in LEGS for part in ('hip', 'thigh', 'calf')]
 
@@ -46,10 +48,44 @@ def leg_ik(x, z):
     return q1, q2
 
 
-def stand_pose(height=0.26, x_offset=0.0):
-    """All 12 joint angles for standing with feet `height` metres below the hips."""
-    q1, q2 = leg_ik(x_offset, -height)
+def leg_fk_3d(q0, q1, q2, side):
+    """Full leg forward kinematics: (hip, thigh, calf) angles -> foot (x, y, z) in the hip frame.
+
+    side is +1 for a left leg and -1 for a right leg. The planar leg (thigh and calf) sits
+    HIP_OUT to the side of the hip axis, and the hip angle q0 rotates all of it about the x axis.
+    """
+    d = side * HIP_OUT
+    x_l, z_l = leg_fk(q1, q2)
+    y = math.cos(q0) * d - math.sin(q0) * z_l
+    z = math.sin(q0) * d + math.cos(q0) * z_l
+    return x_l, y, z
+
+
+def leg_ik_3d(x, y, z, side):
+    """Full leg inverse kinematics: foot (x, y, z) in the hip frame -> (q0, q1, q2).
+
+    Step 1: in the y-z plane the foot is at distance sqrt(y^2 + z^2) from the hip axis, and the
+            planar leg's own depth is z_l = -sqrt(y^2 + z^2 - d^2) (d is the sideways offset).
+    Step 2: the hip angle is the angle of the foot minus the angle of the planar leg.
+    Step 3: the planar leg (x, z_l) is the 2-link problem we already solved.
+    """
+    d = side * HIP_OUT
+    r2 = y * y + z * z - d * d
+    if r2 <= 1e-9:
+        raise ValueError(f'foot ({x:.3f}, {y:.3f}, {z:.3f}) is too close to the hip axis')
+    z_l = -math.sqrt(r2)
+    q0 = math.atan2(z, y) - math.atan2(z_l, d)
+    q1, q2 = leg_ik(x, z_l)
+    return q0, q1, q2
+
+
+def stand_pose(height=0.26, x_offset=0.0, width=0.0):
+    """All 12 joint angles for standing with feet `height` metres below the hips.
+
+    width: extra sideways distance (m) each foot is placed outward from straight below the hip.
+    """
     pose = []
-    for _ in LEGS:
-        pose += [0.0, q1, q2]  # hip, thigh, calf
+    for leg in LEGS:
+        side = SIDE[leg]
+        pose += list(leg_ik_3d(x_offset, side * (HIP_OUT + width), -height, side))
     return pose

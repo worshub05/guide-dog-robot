@@ -3,6 +3,7 @@
 Usage:
     ros2 run robo_dog stand                         # default height 0.26 m
     ros2 run robo_dog stand --ros-args -p height:=0.20
+    ros2 run robo_dog stand --ros-args -p height:=0.24 -p width:=0.04   # wider stance
 """
 import time
 
@@ -18,11 +19,13 @@ class Stand(Node):
     def __init__(self):
         super().__init__('stand')
         self.declare_parameter('height', 0.26)   # metres from hip to foot
+        self.declare_parameter('width', 0.0)     # extra sideways foot spread in metres
         self.declare_parameter('duration', 2.0)  # seconds to reach the pose
 
         height = self.get_parameter('height').value
         self.duration = self.get_parameter('duration').value
-        self.target = stand_pose(height)
+        width = self.get_parameter('width').value
+        self.target = stand_pose(height, width=width)
         self.start = None
         self.t0 = None
         self.done = False
@@ -31,7 +34,8 @@ class Stand(Node):
         self.create_subscription(JointState, '/joint_states', self.on_joints, 10)
         self.create_timer(0.01, self.tick)  # 100 Hz
         self.get_logger().info(
-            f'Target: height {height:.2f} m -> thigh {self.target[1]:.3f} rad, calf {self.target[2]:.3f} rad. '
+            f'Target: height {height:.2f} m, width {width:.2f} m -> hip {self.target[0]:.3f}, '
+            f'thigh {self.target[1]:.3f}, calf {self.target[2]:.3f} rad. '
             'Waiting for /joint_states...')
 
     def on_joints(self, msg):
