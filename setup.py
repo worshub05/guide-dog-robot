@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'stand = robo_dog.stand:main',
+            'body_demo = robo_dog.body_demo:main',
         ],
     },
 )
