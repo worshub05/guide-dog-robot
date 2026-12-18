@@ -16,3 +16,4 @@ and guides its user by a handle.
 - Day 1: body model, own inverse kinematics, stands up from lying down ([notes](docs/day01_dog_model.md))
 - Day 3: full 3D leg kinematics with the hip joint, adjustable stance width ([notes](docs/day03_leg_3d.md))
 - Day 4: body pose control with feet planted: roll, pitch, yaw, height, shifts ([notes](docs/day04_body_pose.md))
+- Day 5: foot trajectories, stance and swing with smooth lift-off and touch-down ([notes](docs/day05_foot_trajectories.md))
