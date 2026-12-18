@@ -49,12 +49,18 @@ def nominal_feet(height=0.26, width=0.0, x_offset=0.0):
 
 
 def feet_in_hip_frames(roll=0.0, pitch=0.0, yaw=0.0, dx=0.0, dy=0.0, dz=0.0,
-                       height=0.26, width=0.0):
-    """Foot position seen from each hip when the trunk is at the given pose (feet planted)."""
+                       height=0.26, width=0.0, foot_offsets=None):
+    """Foot position seen from each hip when the trunk is at the given pose.
+
+    By default the feet are planted at their nominal places. foot_offsets (optional) maps a leg
+    name to an (x, y, z) offset added to that foot's place, which is how a gait moves the feet.
+    """
     R = rotation(roll, pitch, yaw)
     t = (dx, dy, dz)
     out = {}
     for leg, p in nominal_feet(height, width).items():
+        if foot_offsets and leg in foot_offsets:
+            p = tuple(p[i] + foot_offsets[leg][i] for i in range(3))
         p_body = _mul_t(R, tuple(p[i] - t[i] for i in range(3)))
         h = hip_position(leg)
         out[leg] = tuple(p_body[i] - h[i] for i in range(3))
@@ -62,14 +68,15 @@ def feet_in_hip_frames(roll=0.0, pitch=0.0, yaw=0.0, dx=0.0, dy=0.0, dz=0.0,
 
 
 def body_pose_joints(roll=0.0, pitch=0.0, yaw=0.0, dx=0.0, dy=0.0, dz=0.0,
-                     height=0.26, width=0.0):
-    """12 joint angles (order of JOINT_ORDER) for a trunk pose with all feet planted.
+                     height=0.26, width=0.0, foot_offsets=None):
+    """12 joint angles (order of JOINT_ORDER) for a trunk pose (feet planted unless foot_offsets).
 
     roll, pitch, yaw in radians; dx, dy, dz = trunk shift in metres (dz > 0 raises the body).
     Raises ValueError if any foot would be out of reach.
     """
     angles = []
-    for leg, p in feet_in_hip_frames(roll, pitch, yaw, dx, dy, dz, height, width).items():
+    for leg, p in feet_in_hip_frames(roll, pitch, yaw, dx, dy, dz, height, width,
+                                     foot_offsets).items():
         try:
             angles += list(leg_ik_3d(p[0], p[1], p[2], SIDE[leg]))
         except ValueError as e:

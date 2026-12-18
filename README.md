@@ -17,3 +17,4 @@ and guides its user by a handle.
 - Day 3: full 3D leg kinematics with the hip joint, adjustable stance width ([notes](docs/day03_leg_3d.md))
 - Day 4: body pose control with feet planted: roll, pitch, yaw, height, shifts ([notes](docs/day04_body_pose.md))
 - Day 5: foot trajectories, stance and swing with smooth lift-off and touch-down ([notes](docs/day05_foot_trajectories.md))
+- Day 6: crawl gait with body sway and a stability margin check ([notes](docs/day06_crawl_gait.md))
