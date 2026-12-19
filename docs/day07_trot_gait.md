@@ -29,7 +29,7 @@ scaling is the point. Day 10 will add IMU feedback to correct the tilt actively.
     bash ~/robodog_ws/simstart.sh          # terminal 1
     ros2 run robo_dog trot                  # terminal 2 (not with stand, body_demo or crawl)
 
-Defaults: 6 cm step, 4 cm lift, 1 s cycle (about 9 cm/s), 10 full cycles, ramp 2 cycles in and out.
+Defaults: 6 cm step, 4 cm lift, 1.2 s cycle (about 7.7 cm/s), 10 full cycles, ramp 2 cycles in and out.
 
 ## What we checked (74 tests in total)
 - Diagonal legs move together; the pairs are half a cycle apart.
@@ -51,3 +51,21 @@ Defaults: 6 cm step, 4 cm lift, 1 s cycle (about 9 cm/s), 10 full cycles, ramp 2
 4. Why does the tilt estimate grow with the square of the phase time?
 5. Why are diagonal legs paired, rather than legs on the same side?
 6. What would feedback (IMU roll and pitch) add to an open-loop trot?
+
+## Result in the simulator: slip versus cycle time
+Distance walked against the theoretical distance for no slip. Theory is L/duty per effective cycle,
+where the two ramps count as one effective cycle between them (6 full cycles + 1 = 7 cycles = 0.646 m).
+
+| Cycle time | Moved | Share of theory |
+|---|---|---|
+| 0.8 s | 0.388 m | 60% |
+| 1.0 s (10 full cycles, so theory 1.10 m) | 0.57 m | 52% |
+| 1.2 s | 0.592 m | 92% |
+| 1.5 s | 0.599 m | 93% |
+| 2.0 s | 0.288 m | 45% |
+
+Reading: the trot works best at 1.2 to 1.5 s, so the default is 1.2 s (fastest of the good ones, about 6.2 cm/s
+measured over the walk). Fast cycles lose distance, probably because the joints cannot follow the swing
+(not checked directly). The 2.0 s cycle also loses distance, which matches the tilt estimate growing with the
+square of the two-foot phase time (hypothesis, rocking not measured). The 1.0 s row used a longer walk than the others.
+Next step: feedback from the IMU (Day 9 and 10) to widen the good range.

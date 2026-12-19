@@ -31,7 +31,7 @@ class Trot(Node):
         super().__init__('trot')
         self.declare_parameter('step_length', 0.06)   # m
         self.declare_parameter('step_height', 0.04)   # m
-        self.declare_parameter('cycle_time', 1.0)     # s per full cycle
+        self.declare_parameter('cycle_time', 1.2)     # s per full cycle
         self.declare_parameter('height', 0.26)        # m
         self.declare_parameter('cycles', 10.0)        # full-strength cycles
         self.declare_parameter('ramp_cycles', 2.0)    # cycles to ramp in, and again to ramp out
