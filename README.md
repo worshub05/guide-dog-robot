@@ -19,3 +19,4 @@ and guides its user by a handle.
 - Day 5: foot trajectories, stance and swing with smooth lift-off and touch-down ([notes](docs/day05_foot_trajectories.md))
 - Day 6: crawl gait with body sway and a stability margin check ([notes](docs/day06_crawl_gait.md))
 - Day 7: trot gait with diagonal pairs and a tilt estimate ([notes](docs/day07_trot_gait.md))
+- Day 8: /cmd_vel walking, velocity to foot steps with turning ([notes](docs/day08_cmd_vel_walking.md))
