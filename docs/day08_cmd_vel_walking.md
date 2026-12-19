@@ -52,3 +52,25 @@ Day 9 adds an IMU and leg odometry to measure how far it actually went.
 4. Why limit acceleration instead of passing commands straight to the feet?
 5. How would Nav2 use this interface, and what would it still need from the dog?
 6. What is the difference between commanded and actual velocity, and how would you measure it?
+
+## Result in the simulator
+Four stages driven by /cmd_vel, pose read from Gazebo before and after each.
+
+| Stage | Moved | Direction error | Share of commanded |
+|---|---|---|---|
+| Forward 0.08 m/s, 8 s | 0.381 m | 2 deg | 64% |
+| Turn left 0.4 rad/s, 6 s | 108.7 deg | - | 86% |
+| Sideways 0.04 m/s, 6 s | 0.110 m | 11 deg | 50% |
+| Reverse -0.06 m/s, 6 s | 0.145 m | 2 deg | 44% |
+
+The sideways and reverse stages ran at a body yaw of about 110 deg and moved along the dog's OWN left and
+backward axes, not the world axes, which is what validates the per-leg step formula and the body frame.
+Turning in place drifted 0.10 m from the start point, expected for a trot.
+
+Commanded distance assumes `timeout N ros2 topic pub` publishes for about N-1 s (startup) plus the node's
+0.5 s command timeout.
+
+Open question: the forward stage reached 64%, but Day 7 measured 92% for the same gait at the same 1.2 s cycle
+with a 6 cm step (here 6.2 cm). Candidate causes, none confirmed: the Day 7 ramp flattering its own figure,
+a different Gazebo real-time factor between runs, or an arithmetic error in one commanded-distance estimate.
+Day 9 (odometry) measures actual body velocity directly and should settle it.
