@@ -20,3 +20,4 @@ and guides its user by a handle.
 - Day 6: crawl gait with body sway and a stability margin check ([notes](docs/day06_crawl_gait.md))
 - Day 7: trot gait with diagonal pairs and a tilt estimate ([notes](docs/day07_trot_gait.md))
 - Day 8: /cmd_vel walking, velocity to foot steps with turning ([notes](docs/day08_cmd_vel_walking.md))
+- Day 9: IMU and leg odometry, /odom and the odom -> base_link transform ([notes](docs/day09_imu_and_odometry.md))

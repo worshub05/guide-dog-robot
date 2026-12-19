@@ -13,6 +13,7 @@ setup(
         ('share/' + package_name + '/launch', glob('launch/*.py')),
         ('share/' + package_name + '/urdf', glob('urdf/*')),
         ('share/' + package_name + '/config', glob('config/*')),
+        ('share/' + package_name + '/worlds', glob('worlds/*')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -24,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'stand = robo_dog.stand:main',
+            'odom = robo_dog.odom_node:main',
             'walk = robo_dog.walk_node:main',
             'trot = robo_dog.trot_node:main',
             'crawl = robo_dog.crawl_node:main',

@@ -175,6 +175,35 @@
   <xacro:property name="crouch_thigh"
       value="${-atan2(calf_l*sin(crouch_calf), thigh_l + calf_l*cos(crouch_calf))}"/>
 
+  <!-- ===== IMU: a massless frame on the trunk carrying a Gazebo IMU sensor ===== -->
+  <joint name="imu_joint" type="fixed">
+    <parent link="trunk"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.05"/>
+  </joint>
+  <link name="imu_link"/>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <topic>imu</topic>
+      <update_rate>100</update_rate>
+      <always_on>true</always_on>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.002</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.002</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.002</stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></z>
+        </imu>
+      </imu>
+    </sensor>
+  </gazebo>
+
   <!-- ===== ros2_control: every joint takes a position command ===== -->
   <xacro:macro name="joint_ctrl" params="name start">
     <joint name="${name}">

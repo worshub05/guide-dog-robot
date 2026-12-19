@@ -43,10 +43,13 @@ def generate_launch_description():
         output='screen',
     )
 
-    clock_bridge = Node(
+    # One bridge for everything Gazebo sends to ROS: the clock and the IMU.
+    bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
+        arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+                   '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU'],
+        parameters=[{'use_sim_time': True}],
         output='screen',
     )
 
@@ -65,11 +68,11 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument('world', default_value='empty.sdf',
+        DeclareLaunchArgument('world', default_value=os.path.join(pkg, 'worlds', 'flat.sdf'),
                               description='Gazebo world file'),
         gazebo,
         robot_state_publisher,
-        clock_bridge,
+        bridge,
         spawn,
         # Controllers can only load after the robot (and its ros2_control plugin) exists.
         RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[joint_state_broadcaster])),
