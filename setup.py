@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'stand = robo_dog.stand:main',
+            'trot = robo_dog.trot_node:main',
             'crawl = robo_dog.crawl_node:main',
             'body_demo = robo_dog.body_demo:main',
         ],

@@ -18,3 +18,4 @@ and guides its user by a handle.
 - Day 4: body pose control with feet planted: roll, pitch, yaw, height, shifts ([notes](docs/day04_body_pose.md))
 - Day 5: foot trajectories, stance and swing with smooth lift-off and touch-down ([notes](docs/day05_foot_trajectories.md))
 - Day 6: crawl gait with body sway and a stability margin check ([notes](docs/day06_crawl_gait.md))
+- Day 7: trot gait with diagonal pairs and a tilt estimate ([notes](docs/day07_trot_gait.md))
