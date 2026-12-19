@@ -9,10 +9,10 @@ Timeline: settle into the stand, ramp the gait in over `ramp_cycles`, walk `cycl
 ramp back out to the neutral stand, then hold still. Stopping with Ctrl+C is safe at any moment too,
 because the gait keeps three feet on the ground with the body over them.
 """
-import time
 
 import rclpy
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 
@@ -27,9 +27,16 @@ def smoothstep(x):
     return x * x * (3.0 - 2.0 * x)
 
 
+
+def ros_now(node):
+    """Seconds from the node's clock. With use_sim_time this is Gazebo's clock, which starts at 0."""
+    return node.get_clock().now().nanoseconds * 1e-9
+
+
 class Crawl(Node):
     def __init__(self):
-        super().__init__('crawl')
+        super().__init__('crawl', parameter_overrides=[
+            Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.declare_parameter('step_length', 0.05)   # m, how far each foot travels back in stance
         self.declare_parameter('step_height', 0.04)   # m, how high a foot lifts
         self.declare_parameter('cycle_time', 5.0)     # s per full cycle (all four legs)
@@ -71,14 +78,16 @@ class Crawl(Node):
         pos = dict(zip(msg.name, msg.position))
         if not all(j in pos for j in JOINT_ORDER):
             return
+        if ros_now(self) == 0.0:
+            return            # the clock has not started yet; wait for /clock
         self.start = [pos[j] for j in JOINT_ORDER]
-        self.t0 = time.monotonic()
+        self.t0 = ros_now(self)
         self.get_logger().info('Standing up...')
 
     def tick(self):
         if self.start is None:
             return
-        now = time.monotonic() - self.t0
+        now = ros_now(self) - self.t0
 
         if now < self.settle:                                   # 1. settle into the stand
             s = smoothstep(now / self.settle)

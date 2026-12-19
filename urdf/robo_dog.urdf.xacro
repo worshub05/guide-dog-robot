@@ -199,7 +199,7 @@
           <x><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></x>
           <y><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></y>
           <z><noise type="gaussian"><mean>0.0</mean><stddev>0.017</stddev></noise></z>
-        </imu>
+        </linear_acceleration>
       </imu>
     </sensor>
   </gazebo>

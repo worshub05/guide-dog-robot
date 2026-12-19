@@ -14,12 +14,12 @@ Yaw and position are dead reckoning, so both drift. That is normal and is why SL
 Without /imu the node still runs: it falls back to a level body and no turning.
 """
 import math
-import time
 
 import rclpy
 from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu, JointState
 from tf2_ros import TransformBroadcaster
@@ -29,9 +29,16 @@ from robo_dog.odometry import (body_height, body_velocity, quaternion_to_rpy, ro
                                rpy_to_quaternion)
 
 
+
+def ros_now(node):
+    """Seconds from the node's clock. With use_sim_time this is Gazebo's clock, which starts at 0."""
+    return node.get_clock().now().nanoseconds * 1e-9
+
+
 class Odom(Node):
     def __init__(self):
-        super().__init__('odom')
+        super().__init__('odom', parameter_overrides=[
+            Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.declare_parameter('publish_rate', 50.0)      # Hz
         self.declare_parameter('contact_band', 0.015)     # m
         self.declare_parameter('contact_vz', 0.01)        # m/s
@@ -57,7 +64,7 @@ class Odom(Node):
         self.stance = []
         self.last_state_time = None
         self.distance = 0.0
-        self.last_log = time.monotonic()
+        self.last_log = ros_now(self)
 
         sensor_qos = QoSProfile(depth=10)
         sensor_qos.reliability = ReliabilityPolicy.BEST_EFFORT
@@ -105,7 +112,7 @@ class Odom(Node):
         self.y += vy * dt
         self.distance += math.hypot(vx, vy) * dt
 
-        now = time.monotonic()
+        now = ros_now(self)
         if now - self.last_log > 5.0:
             self.last_log = now
             self.get_logger().info(

@@ -9,11 +9,11 @@ Commands are clamped to the limits below, then smoothed by an acceleration limit
 never see a sudden jump. If no command arrives for `cmd_timeout` seconds the dog stops by itself.
 Do not run it together with stand, body_demo, crawl or trot (they publish the same joint commands).
 """
-import time
 
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 
@@ -31,9 +31,16 @@ def clamp(v, lim):
     return max(-lim, min(lim, v))
 
 
+
+def ros_now(node):
+    """Seconds from the node's clock. With use_sim_time this is Gazebo's clock, which starts at 0."""
+    return node.get_clock().now().nanoseconds * 1e-9
+
+
 class Walk(Node):
     def __init__(self):
-        super().__init__('walk')
+        super().__init__('walk', parameter_overrides=[
+            Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.declare_parameter('max_vx', 0.10)        # m/s
         self.declare_parameter('max_vy', 0.05)        # m/s
         self.declare_parameter('max_wz', 0.5)         # rad/s
@@ -80,20 +87,22 @@ class Walk(Node):
         pos = dict(zip(msg.name, msg.position))
         if not all(j in pos for j in JOINT_ORDER):
             return
+        if ros_now(self) == 0.0:
+            return            # the clock has not started yet; wait for /clock
         self.start = [pos[j] for j in JOINT_ORDER]
-        self.t0 = time.monotonic()
+        self.t0 = ros_now(self)
         self.get_logger().info('Standing up...')
 
     def on_cmd(self, msg):
         raw = (clamp(msg.linear.x, self.max_v[0]), clamp(msg.linear.y, self.max_v[1]),
                clamp(msg.angular.z, self.max_v[2]))
         self.target = limit_command(*raw, cycle_time=self.T)
-        self.last_cmd_time = time.monotonic()
+        self.last_cmd_time = ros_now(self)
 
     def tick(self):
         if self.start is None:
             return
-        now = time.monotonic()
+        now = ros_now(self)
         t = now - self.t0
         dt = 0.01 if self.last_tick is None else min(now - self.last_tick, 0.05)
         self.last_tick = now

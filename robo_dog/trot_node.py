@@ -8,10 +8,10 @@ Usage (on a freshly started simulation, WITHOUT stand, body_demo or crawl runnin
 The trot is not statically stable (see trot.py), so if the dog rocks or falls, slow it down with a
 longer cycle_time or a shorter step_length. Ramp in/out is the same idea as in the crawl.
 """
-import time
 
 import rclpy
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 
@@ -26,9 +26,16 @@ def smoothstep(x):
     return x * x * (3.0 - 2.0 * x)
 
 
+
+def ros_now(node):
+    """Seconds from the node's clock. With use_sim_time this is Gazebo's clock, which starts at 0."""
+    return node.get_clock().now().nanoseconds * 1e-9
+
+
 class Trot(Node):
     def __init__(self):
-        super().__init__('trot')
+        super().__init__('trot', parameter_overrides=[
+            Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.declare_parameter('step_length', 0.06)   # m
         self.declare_parameter('step_height', 0.04)   # m
         self.declare_parameter('cycle_time', 1.2)     # s per full cycle
@@ -69,14 +76,16 @@ class Trot(Node):
         pos = dict(zip(msg.name, msg.position))
         if not all(j in pos for j in JOINT_ORDER):
             return
+        if ros_now(self) == 0.0:
+            return            # the clock has not started yet; wait for /clock
         self.start = [pos[j] for j in JOINT_ORDER]
-        self.t0 = time.monotonic()
+        self.t0 = ros_now(self)
         self.get_logger().info('Standing up...')
 
     def tick(self):
         if self.start is None:
             return
-        now = time.monotonic() - self.t0
+        now = ros_now(self) - self.t0
 
         if now < self.settle:                                   # 1. settle into the stand
             s = smoothstep(now / self.settle)

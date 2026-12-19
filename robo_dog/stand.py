@@ -5,19 +5,26 @@ Usage:
     ros2 run robo_dog stand --ros-args -p height:=0.20
     ros2 run robo_dog stand --ros-args -p height:=0.24 -p width:=0.04   # wider stance
 """
-import time
 
 import rclpy
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 
 from robo_dog.kinematics import JOINT_ORDER, stand_pose
 
 
+
+def ros_now(node):
+    """Seconds from the node's clock. With use_sim_time this is Gazebo's clock, which starts at 0."""
+    return node.get_clock().now().nanoseconds * 1e-9
+
+
 class Stand(Node):
     def __init__(self):
-        super().__init__('stand')
+        super().__init__('stand', parameter_overrides=[
+            Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.declare_parameter('height', 0.26)   # metres from hip to foot
         self.declare_parameter('width', 0.0)     # extra sideways foot spread in metres
         self.declare_parameter('duration', 2.0)  # seconds to reach the pose
@@ -44,14 +51,16 @@ class Stand(Node):
         pos = dict(zip(msg.name, msg.position))
         if not all(j in pos for j in JOINT_ORDER):
             return
+        if ros_now(self) == 0.0:
+            return            # the clock has not started yet; wait for /clock
         self.start = [pos[j] for j in JOINT_ORDER]
-        self.t0 = time.monotonic()
+        self.t0 = ros_now(self)
         self.get_logger().info('Got joint states, standing up...')
 
     def tick(self):
         if self.start is None:
             return
-        s = min(1.0, (time.monotonic() - self.t0) / self.duration)
+        s = min(1.0, (ros_now(self) - self.t0) / self.duration)
         s = s * s * (3 - 2 * s)  # smoothstep: starts and ends gently
         cmd = [a + (b - a) * s for a, b in zip(self.start, self.target)]
         self.pub.publish(Float64MultiArray(data=cmd))

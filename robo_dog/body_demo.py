@@ -6,10 +6,10 @@ Usage:
 Run it INSTEAD of `stand` (both publish leg commands), on a freshly started simulation.
 """
 import math
-import time
 
 import rclpy
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 
@@ -29,9 +29,16 @@ PERIOD = 4.0  # seconds per sine cycle
 CYCLES = 2    # cycles per move
 
 
+
+def ros_now(node):
+    """Seconds from the node's clock. With use_sim_time this is Gazebo's clock, which starts at 0."""
+    return node.get_clock().now().nanoseconds * 1e-9
+
+
 class BodyDemo(Node):
     def __init__(self):
-        super().__init__('body_demo')
+        super().__init__('body_demo', parameter_overrides=[
+            Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.declare_parameter('height', 0.26)
         self.declare_parameter('amp', 1.0)
         self.declare_parameter('settle', 2.5)  # seconds to reach the neutral stand
@@ -55,14 +62,16 @@ class BodyDemo(Node):
         pos = dict(zip(msg.name, msg.position))
         if not all(j in pos for j in JOINT_ORDER):
             return
+        if ros_now(self) == 0.0:
+            return            # the clock has not started yet; wait for /clock
         self.start = [pos[j] for j in JOINT_ORDER]
-        self.t0 = time.monotonic()
+        self.t0 = ros_now(self)
         self.get_logger().info('Standing up, then moving the body with the feet planted...')
 
     def tick(self):
         if self.start is None:
             return
-        t = time.monotonic() - self.t0
+        t = ros_now(self) - self.t0
         if t < self.settle:
             s = t / self.settle
             s = s * s * (3 - 2 * s)

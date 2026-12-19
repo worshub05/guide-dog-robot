@@ -96,3 +96,33 @@ while Day 7 measured 92% for the same gait, since the Day 8 figure depended on g
 6. What is the odom frame, how does it differ from map, and which one is allowed to jump?
 7. How would you fuse leg odometry with the IMU properly, and what would an EKF add?
 8. How would you detect that a foot is slipping?
+
+## Result in the simulator
+Measured AFTER the simulation-clock fix of Day 10, which had to come first for any of this to mean anything.
+Command: 0.08 m/s forward for 60 s of wall time, with the real-time factor at 0.83.
+
+| | Distance |
+|---|---|
+| Commanded (59 s wall x 0.83 x 0.08 m/s) | 3.92 m |
+| Odometry: how far the LEGS travelled | 3.65 m |
+| Ground truth: how far the BODY went | 3.29 m |
+
+    slip = 1 - 3.294/3.652 = 9.8%
+    odometry / commanded = 93%   (the remainder is the acceleration ramp in and out)
+
+Mid-run the odometry read 0.079 m/s against a commanded 0.080, so velocity tracking is good.
+The body-height estimate read 0.180 m crouched and 0.280 m standing, both matching ground truth.
+The stance set alternated between FL+RR and FR+RL as a trot requires, and read all four legs when standing.
+
+The ordering commanded >= legs >= body is the sanity check that matters, since a body cannot travel further
+than its legs pushed it. Before the clock fix the same measurement gave body 1.34 m against 0.86 m of leg
+travel from the cycle count, which is impossible; that contradiction is what exposed the clock bug. Do not
+trust a slip figure without checking this ordering.
+
+## Still open
+- The yaw estimate wanders between +22 and -9 degrees on a straight-line command, while the real path stays
+  nearly straight (y reached 0.20 m against x of 1.32 m). Integrated gyro picking up the trot's rocking.
+- The integrated path length is twice the straight-line distance, so the estimator sees a lot of sideways
+  motion. Some body sway is real in a trot, but instantaneous readings of -0.26 m/s sideways against a
+  0.08 m/s forward command look too large to be entirely genuine.
+Both are Day 11's problem (balance feedback).
