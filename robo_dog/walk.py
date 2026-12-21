@@ -64,6 +64,11 @@ def foot_offsets(phase, steps, lift, step_height=STEP_HEIGHT):
     return out
 
 
-def walk_joints(phase, steps, lift, height=0.26, step_height=STEP_HEIGHT):
-    """12 joint angles at gait phase `phase` for the given stance travels and lift (0 to 1)."""
-    return body_pose_joints(height=height, foot_offsets=foot_offsets(phase, steps, lift, step_height))
+def walk_joints(phase, steps, lift, height=0.26, step_height=STEP_HEIGHT, roll=0.0, pitch=0.0):
+    """12 joint angles at gait phase `phase` for the given stance travels and lift (0 to 1).
+
+    roll and pitch are a commanded body tilt, which Day 11's balance loop uses to push a tilted body
+    back towards level. They default to zero, which is the open-loop gait of Day 8.
+    """
+    return body_pose_joints(roll=roll, pitch=pitch, height=height,
+                            foot_offsets=foot_offsets(phase, steps, lift, step_height))

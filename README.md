@@ -22,3 +22,4 @@ and guides its user by a handle.
 - Day 8: /cmd_vel walking, velocity to foot steps with turning ([notes](docs/day08_cmd_vel_walking.md))
 - Day 9: IMU and leg odometry, /odom and the odom -> base_link transform ([notes](docs/day09_imu_and_odometry.md))
 - Day 10: simulation clock, every node on use_sim_time ([notes](docs/day10_simulation_clock.md))
+- Day 11: IMU balance and heading feedback, the first closed loops ([notes](docs/day11_balance_feedback.md))
