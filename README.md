@@ -1,5 +1,7 @@
 # robo_dog: a four-legged guide dog robot, built from scratch
 
+**Author: Shubham Worlikar**  ·  A four-legged guide dog robot for a blind handler, in ROS 2 Jazzy and Gazebo Harmonic.  ·  [Roadmap](docs/roadmap.md)
+
 A quadruped robot designed, modelled and controlled from scratch in ROS 2 Jazzy and Gazebo Harmonic:
 our own 12-joint body, our own leg kinematics and (next) our own walking gait.
 The goal is a guide dog for visually impaired people: it walks, sees low obstacles and drops,
