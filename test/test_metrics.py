@@ -2,8 +2,9 @@ import math
 
 import pytest
 
-from robo_dog.metrics import (ORDER, Running, csv_header, csv_row, format_summary, lateral_deviation,
-                              path_length, straight_line_distance, summarise, wrap_angle)
+from robo_dog.metrics import (ORDER, Running, csv_header, csv_row, format_summary, is_complete,
+                              lateral_deviation, path_length, should_start, straight_line_distance,
+                              summarise, wrap_angle)
 
 
 def test_running_statistics_against_hand_computed_values():
