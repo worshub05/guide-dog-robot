@@ -80,3 +80,69 @@ does not report. Both are worth adding when there is a reason to care.
 4. What does the derivative term's absence look like in the data, and what does too much of it look like?
 5. Why isolate the two loops (att_only) rather than only testing them together?
 6. What would you measure to compare energy efficiency, and what does this setup not let you measure?
+
+## Results
+
+Four rounds. Rounds one and two each lost runs to a harness bug (below), so the numbers here are from
+round three, with the one genuine repeat used as a noise estimate.
+
+| | roll rms | roll peak | pitch rms | lateral rms | heading err | distance |
+|---|---|---|---|---|---|---|
+| openloop (round 1) | 2.923 deg | 8.373 deg | 1.627 deg | 0.190 m | 21.42 deg | 1.879 m |
+| baseline (kp 0.8, kd 0.08, yaw 1.2) | 1.638 | 4.773 | 0.845 | 0.084 | 2.00 | 2.013 |
+| kd_high (kd 0.25) | 1.336 | 4.230 | 0.751 | 0.016 | 3.25 | 1.951 |
+| yaw_high (yaw 2.4) | 1.740 | 4.920 | 0.891 | 0.025 | 2.99 | 2.099 |
+| kd_yaw_both (kd 0.25, yaw 2.4) | 1.446 | 4.423 | 0.759 | 0.019 | 0.98 | 1.946 |
+| best_guess (same gains, repeat) | 1.369 | 4.130 | 0.749 | 0.024 | 0.57 | 1.906 |
+| kp_high (kp 1.6) | **1.210** | **3.474** | **0.634** | 0.053 | **0.27** | 1.978 |
+
+### Run-to-run variation
+`kd_yaw_both` and `best_guess` used identical gains, so the pair measures scatter rather than effect:
+roll rms 0.077 deg apart, pitch rms 0.010, lateral rms 0.005 m, heading error 0.414 deg, distance 0.040 m.
+Taking twice that as the threshold, every configuration beats the baseline on tilt by a real margin except
+`yaw_high` (gap 0.102 deg, within noise).
+
+Baseline's lateral deviation was 0.015, 0.016 and 0.084 m across three rounds, a spread of 0.069 m. So the
+Day 11 default is not just worse on average but markedly less CONSISTENT than the tuned sets, whose lateral
+deviation sits between 0.016 and 0.024 m.
+
+### What the loops are worth
+Against open loop: tilt roughly halved, peak tilt down from 8.4 to 3.5-4.8 degrees, lateral deviation cut
+by between 2x and 12x, heading error from 21 degrees to under 3. The cost is about 5% of distance
+(2.013 m at baseline against 1.95 m for the tuned sets), which is step length spent on corrections.
+
+### Defaults chosen
+kp_att 0.8, **kd_att 0.25**, **kp_yaw 2.4**. kd 0.25 improved tilt in both rounds it was tested, which is
+the firmest conclusion available. kp_att 1.6 produced the best tilt and heading of any run but on a single
+valid run, and with worse lateral deviation (0.053 m), so it is not adopted. `scripts/tune_final.sh` tests
+three configurations at three repeats each to settle whether kp 1.6 combined with kd 0.25 and yaw 2.4 is
+better still; it has not been run.
+
+### A caveat on the chosen kd
+With kd 0.25 and the 0.12 rad clamp, the correction saturates once the roll rate exceeds about
+0.32 rad/s, and a trot exceeds that regularly. So the attitude loop is spending time at its limit rather
+than acting as a clean PD, which may be exactly why it improves tilt. Raising `att_limit` or lowering kd
+would keep it linear; which is better is an open question.
+
+## The harness bugs, which cost two rounds
+Worth more than the gain values.
+
+1. **The clock guard was missing from the metrics node.** Under `use_sim_time` a node's clock reads zero
+   until the first `/clock` message arrives. Latching a start time of zero makes the next sample compute an
+   elapsed time of millions of seconds, ending the run instantly with no data. This is exactly the Day 10
+   bug, in the sixth node, written after the guard had been added to the other five. Copy-pasting a guard
+   five times and forgetting the sixth is what a shared, tested function prevents, so the gating is now
+   `should_start()` and `is_complete()` in metrics.py, with tests.
+
+2. **Measuring before the dog was walking.** The metrics node could trigger on the stand-up transient and
+   then record 25 seconds of a stationary dog. The fix is ordering: publish the command, wait until it is
+   genuinely walking, then start measuring.
+
+3. **The walk node's output went to /dev/null.** Two runs failed and there was no way to say why. Logs are
+   kept per run now. The `RCLError: failed to initialize wait set` traceback that then appeared in every
+   log is harmless: it is rclpy being torn down by `pkill`, not a run failure, so the log filter excludes it.
+
+4. **Two samples are not a noise floor.** Round two's two baselines agreed to 0.001 m on lateral deviation
+   and I reported that as the floor; round three's baseline then came in five times higher on identical
+   gains. A variance cannot be estimated from two points, and treating a spread of two as definitive led to
+   calling differences real that were not.

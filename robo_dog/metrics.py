@@ -124,3 +124,23 @@ def csv_header():
 
 def csv_row(label, s):
     return label + ',' + ','.join(f'{s[k]:.4f}' for k in ORDER)
+
+
+# --- recording gates (pure, so they can be tested without a simulator) ---
+
+def should_start(speed, clock, threshold):
+    """Begin recording only when the dog is really moving AND the clock has started.
+
+    The clock test is the one that was missing: under use_sim_time the node's clock reads zero until
+    the first /clock message arrives. Latching a start time of zero makes the very next sample compute
+    an elapsed time of millions of seconds, which ends the run immediately with no data. This is the
+    same mistake as Day 10, so it is a tested function now rather than a line to remember.
+    """
+    return clock > 0.0 and speed > threshold
+
+
+def is_complete(elapsed, duration):
+    """True when the recording window is done. A negative or absurd elapsed means a clock problem."""
+    if elapsed < 0.0 or elapsed > duration * 100:
+        raise ValueError(f'implausible elapsed time {elapsed:.1f} s: the clock jumped')
+    return elapsed >= duration

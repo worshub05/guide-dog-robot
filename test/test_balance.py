@@ -28,9 +28,11 @@ def test_the_correction_opposes_the_measured_tilt():
 
 def test_the_rate_term_uses_the_gyro_and_also_opposes():
     still = attitude_correction(0.05, 0.0, 0.0, 0.0)[0]
-    falling = attitude_correction(0.05, 0.0, 0.5, 0.0)[0]
+    falling = attitude_correction(0.05, 0.0, 0.2, 0.0)[0]
     assert falling < still                      # tipping faster -> push back harder
-    assert falling == pytest.approx(-(KP_ATT * 0.05 + KD_ATT * 0.5))
+    assert falling == pytest.approx(-(KP_ATT * 0.05 + KD_ATT * 0.2))
+    # with the Day 12 gains a fast tip reaches the clamp, which is the point of having one
+    assert attitude_correction(0.05, 0.0, 1.0, 0.0)[0] == pytest.approx(-ATT_LIMIT)
 
 
 def test_the_correction_is_clamped_so_the_legs_stay_reachable():

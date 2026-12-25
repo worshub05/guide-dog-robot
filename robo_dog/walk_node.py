@@ -66,10 +66,10 @@ class Walk(Node):
         self.declare_parameter('balance', True)       # attitude loop on/off
         self.declare_parameter('heading_hold', True)  # heading loop on/off
         self.declare_parameter('kp_att', 0.8)
-        self.declare_parameter('kd_att', 0.08)
+        self.declare_parameter('kd_att', 0.25)
         self.declare_parameter('att_limit', 0.12)     # rad
         self.declare_parameter('att_rate', 1.5)       # rad/s
-        self.declare_parameter('kp_yaw', 1.2)
+        self.declare_parameter('kp_yaw', 2.4)
         self.declare_parameter('yaw_limit', 0.25)     # rad/s
         self.declare_parameter('heading_error_limit', 0.5)  # rad, stops the error winding up
 

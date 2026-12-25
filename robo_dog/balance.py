@@ -26,12 +26,12 @@ import math
 
 # Attitude loop
 KP_ATT = 0.8        # commanded tilt per radian of measured tilt
-KD_ATT = 0.08       # commanded tilt per rad/s of measured tilt rate
+KD_ATT = 0.25       # commanded tilt per rad/s of measured tilt rate
 ATT_LIMIT = 0.12    # rad, the most the body may be commanded to counter-tilt (about 7 degrees)
 ATT_RATE = 1.5      # rad/s, the fastest that commanded tilt may change
 
 # Heading loop
-KP_YAW = 1.2        # rad/s of turn correction per radian of heading error
+KP_YAW = 2.4        # rad/s of turn correction per radian of heading error
 YAW_LIMIT = 0.25    # rad/s, the most correction the heading loop may ask for
 YAW_DEADBAND = 0.02  # rad, errors under about 1 degree are ignored
 

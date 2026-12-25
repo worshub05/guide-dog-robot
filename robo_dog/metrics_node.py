@@ -19,7 +19,8 @@ from rclpy.parameter import Parameter
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Imu
 
-from robo_dog.metrics import Running, csv_header, csv_row, format_summary, summarise
+from robo_dog.metrics import (Running, csv_header, csv_row, format_summary, is_complete,
+                              should_start, summarise)
 from robo_dog.odometry import quaternion_to_rpy
 
 
@@ -84,7 +85,7 @@ class Metrics(Node):
         _, _, self.last_yaw = quaternion_to_rpy(q.x, q.y, q.z, q.w)
 
         if self.t_start is None:
-            if speed > self.start_speed:
+            if should_start(speed, ros_now(self), self.start_speed):
                 self.t_start = ros_now(self)
                 self.start_yaw = self.last_yaw     # measure this run against where it STARTED pointing
                 self.get_logger().info(
@@ -97,7 +98,14 @@ class Metrics(Node):
         if elapsed - self.last_note > 10.0:
             self.last_note = elapsed
             self.get_logger().info(f'  {elapsed:.0f}/{self.duration:.0f} s of simulation time')
-        if elapsed >= self.duration:
+        try:
+            done = is_complete(elapsed, self.duration)
+        except ValueError as e:
+            self.get_logger().error(f'{e} - discarding this run')
+            self.done = True
+            rclpy.shutdown()
+            return
+        if done:
             self.finish(elapsed)
 
     def finish(self, elapsed):

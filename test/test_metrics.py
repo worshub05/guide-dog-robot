@@ -105,3 +105,19 @@ def test_a_run_is_measured_against_the_heading_it_started_with():
     assert s['heading_err_deg'] == pytest.approx(0.0, abs=1e-9)
     wrong = summarise(roll, Running().push(0.0), Running().push(0.0), walk, 1.0, 1.0, 20.0, heading=0.0)
     assert wrong['lateral_rms_m'] > 0.5      # judged against world x it looks like a bad veer
+
+
+def test_recording_waits_for_the_clock_as_well_as_for_motion():
+    """The Day 10 bug again: a start time latched at clock zero ends the run instantly."""
+    assert should_start(0.08, clock=1798212109.0, threshold=0.03) is True
+    assert should_start(0.08, clock=0.0, threshold=0.03) is False      # clock not started yet
+    assert should_start(0.001, clock=1798212109.0, threshold=0.03) is False
+
+
+def test_completion_rejects_an_impossible_elapsed_time():
+    assert is_complete(10.0, 25.0) is False
+    assert is_complete(25.0, 25.0) is True
+    with pytest.raises(ValueError):
+        is_complete(1798212109.0, 25.0)      # what a zero start time produces
+    with pytest.raises(ValueError):
+        is_complete(-1.0, 25.0)
