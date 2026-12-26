@@ -20,6 +20,7 @@ def generate_launch_description():
     robot_description = ParameterValue(Command(['xacro ', xacro_file]), value_type=str)
 
     world = LaunchConfiguration('world')
+    world_name = LaunchConfiguration('world_name')
 
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -59,13 +60,12 @@ def generate_launch_description():
 
     # Gazebo's own pose of every model, as ROS transforms on /ground_truth.
     # NOT /tf: this is the simulator's truth, for measuring how well the robot's own estimate did.
-    # The topic name carries the world name, so it must match the world argument.
     ground_truth = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         name='ground_truth_bridge',
-        arguments=['/world/flat/pose/info@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V'],
-        remappings=[('/world/flat/pose/info', '/ground_truth')],
+        arguments=[['/world/', world_name, '/pose/info@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V']],
+        remappings=[(['/world/', world_name, '/pose/info'], '/ground_truth')],
         parameters=[{'use_sim_time': True}],
         output='screen',
     )
@@ -94,6 +94,10 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value=os.path.join(pkg, 'worlds', 'flat.sdf'),
                               description='Gazebo world file'),
+        # The ground-truth topic carries the world NAME, which is set inside the sdf and need not
+        # match its filename, so it is its own argument. flat.sdf declares "flat", home.sdf "home".
+        DeclareLaunchArgument('world_name', default_value='flat',
+                              description='the <world name=...> inside the world file'),
         gazebo,
         robot_state_publisher,
         bridge,
