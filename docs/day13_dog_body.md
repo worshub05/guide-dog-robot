@@ -114,3 +114,46 @@ looks hard left while crawling is less stable than one looking ahead, and nothin
 5. Why give the neck its own controller instead of adding it to the leg group?
 6. What does turning the head do to static stability, and how would you account for it?
 7. Why keep the collision geometry simple while the visual geometry is detailed?
+
+## Result: the dog walks BETTER with a head on
+
+Measured with the Day 12 tuned gains, against the two Day 12 runs that used the same gains
+(`kd_yaw_both` and `best_guess`), whose spread gives the noise floor.
+
+| | Day 12, mean of two | with the dog body | verdict |
+|---|---|---|---|
+| roll rms | 1.408 deg | **1.115 deg** | 3.8x the spread: real |
+| pitch rms | 0.754 deg | **0.639 deg** | 11x the spread: real |
+| gyro rms | 27.6 deg/s | 25.5 deg/s | real |
+| lateral rms | 0.022 m | 0.020 m | within noise |
+| heading error | 0.777 deg | 1.546 deg | marginal (1.9x) |
+| distance | 1.926 m | 1.854 m | marginal (1.8x), slightly less |
+
+Tilt improved by about a fifth, which was not the aim of the day.
+
+### Why: rotational inertia
+Total mass is unchanged, but 1.39 kg moved from the trunk centre out to the head and tail, which raises
+the moments of inertia about the trunk origin:
+
+| Axis | Before | After | Change |
+|---|---|---|---|
+| Ixx (roll) | 0.1818 | 0.1955 | +8% |
+| Iyy (pitch) | 0.3643 | 0.4790 | **+31%** |
+| Izz (yaw) | 0.3833 | 0.4768 | +24% |
+
+The same disturbance torque now produces less angular acceleration, so the body is harder to rock. Pitch
+inertia rose most and pitch rms improved most, which is consistent. Distance fell slightly, which also
+fits: a heavier-to-turn body is a little harder to steer and the legs spend marginally more work on it.
+
+### The caveat
+The centre of mass also rose 12.1 mm, because the head sits high. Higher rotational inertia damps
+oscillation; a higher centre of mass makes TIPPING easier. The two pull against each other, and this
+measurement only says that damping won for the small disturbances a flat-ground trot produces. On a slope,
+a step or a shove the balance could go the other way, and nothing here tests that.
+
+### What this means for the project
+A quadruped's body shape is not cosmetic. Where the mass sits decides both the static stability margin
+(the centre-of-mass finding above) and the dynamic response (the inertia finding here), and the two want
+different things: centred mass for margin, spread-out mass for damping, low mass for tipping resistance.
+The head happens to be a reasonable compromise. That is worth saying in an interview far more than
+"I made it look like a dog".
