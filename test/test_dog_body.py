@@ -3,8 +3,8 @@ import math
 import pytest
 
 from robo_dog.crawl import stability_margin
-from robo_dog.dog_body import (COM_OFFSET_X, COM_OFFSET_X_NO_HEAD, HEAD_PARTS, TOTAL_MASS,
-                               centre_of_mass, leg_parts)
+from robo_dog.dog_body import (COM_OFFSET_X, COM_OFFSET_X_NO_HEAD, COM_OFFSET_X_NO_SENSORS,
+                               HEAD_PARTS, TOTAL_MASS, centre_of_mass, leg_parts)
 from robo_dog.kinematics import JOINT_ORDER
 
 GRID = [i / 500 for i in range(500)]
@@ -31,8 +31,9 @@ def test_the_dog_was_rear_biased_before_it_had_a_head():
 
 
 def test_the_head_pulls_the_centre_of_mass_forward_to_nearly_centred():
-    _, com = centre_of_mass(with_head=True)
-    assert com[0] == pytest.approx(COM_OFFSET_X, abs=1e-4)
+    """The Day 13 dog, before Day 14 put a camera on its head."""
+    _, com = centre_of_mass(with_head=True, with_sensors=False)
+    assert com[0] == pytest.approx(COM_OFFSET_X_NO_SENSORS, abs=1e-4)
     assert abs(com[0]) < 0.006                         # within 6 mm of the trunk centre
     _, before = centre_of_mass(with_head=False)
     assert com[0] - before[0] == pytest.approx(0.026, abs=0.001)    # moved forward 26 mm
@@ -60,7 +61,7 @@ def test_day_6_overstated_the_crawl_margin_by_assuming_the_com_was_centred():
 
 
 def test_the_head_restores_the_crawl_margin():
-    real_after = min(stability_margin(t, 0.05, 0.04, com_x=COM_OFFSET_X) for t in GRID)
+    real_after = min(stability_margin(t, 0.05, 0.04, com_x=COM_OFFSET_X_NO_SENSORS) for t in GRID)
     assert real_after == pytest.approx(0.0139, abs=0.001)
     assert real_after > 0.012
 
@@ -85,14 +86,13 @@ def test_the_margin_is_best_with_a_CENTRED_centre_of_mass_not_a_forward_one():
 
 
 def test_the_head_sensor_payload_is_budgeted():
-    """Day 14 puts a camera and a LiDAR on this head, and there is not much room for them.
+    """The budget Day 13 handed to Day 14, measured from the Day 13 position of +3.9 mm.
 
-    Mass added at the head moves the centre of mass forward by (mass * 0.31 / 12.4) metres, and the
-    margin needs |offset| under about 6 mm to stay above 12 mm. From the current +3.9 mm that leaves
-    roughly 0.1 kg. More than that needs the tail made heavier to compensate.
+    Day 14 spent 0.06 kg of it on the camera and put the 0.25 kg LiDAR on the trunk instead, where
+    x = 0 and it costs nothing.
     """
     def offset_after(extra_kg, at_x=0.31):
-        return COM_OFFSET_X + extra_kg * at_x / TOTAL_MASS
+        return COM_OFFSET_X_NO_SENSORS + extra_kg * at_x / TOTAL_MASS
 
     assert offset_after(0.10) == pytest.approx(0.0064, abs=0.0005)
     margin = lambda c: min(stability_margin(t, 0.05, 0.04, com_x=c) for t in GRID)  # noqa: E731

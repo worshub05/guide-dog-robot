@@ -2,7 +2,7 @@
 <!--
   flat.sdf: an empty flat world for robo_dog, with the systems the dog needs.
   Same as Gazebo's own empty.sdf plus the IMU system, which publishes IMU sensor data.
-  (The rendering "Sensors" system is not here yet; Day 12 adds it for the LiDAR and camera.)
+  Day 14 added the rendering "Sensors" system for the depth camera and the LiDAR.
 -->
 <sdf version="1.8">
   <world name="flat">
@@ -16,6 +16,13 @@
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <!-- Day 14: cameras and LiDAR are RENDERED, so this system is required for them to produce
+         anything at all. It needs a working render engine; on WSL without GPU acceleration it falls
+         back to software rendering, which is slow. If the real-time factor collapses after adding
+         this, that is why, and the camera resolution and rate are the things to reduce. -->
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
 
     <gravity>0 0 -9.8</gravity>
 

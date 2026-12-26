@@ -1,4 +1,4 @@
-"""Start Gazebo, spawn robo_dog, and load its leg controllers.
+"""Start Gazebo, spawn robo_dog, and load its controllers.
 
     ros2 launch robo_dog sim.launch.py
 """
@@ -35,7 +35,6 @@ def generate_launch_description():
     )
 
     # The dog spawns crouched: feet 0.16 m below the hips, plus a 0.02 m foot radius.
-    # Drop it from just above that.
     spawn = Node(
         package='ros_gz_sim',
         executable='create',
@@ -43,12 +42,30 @@ def generate_launch_description():
         output='screen',
     )
 
-    # One bridge for everything Gazebo sends to ROS: the clock and the IMU.
+    # Everything Gazebo sends to ROS: the clock, the IMU, the LiDAR and the depth camera.
     bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
-                   '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU'],
+                   '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
+                   '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
+                   '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+                   '/camera/depth_image@sensor_msgs/msg/Image[gz.msgs.Image',
+                   '/camera/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked',
+                   '/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo'],
+        parameters=[{'use_sim_time': True}],
+        output='screen',
+    )
+
+    # Gazebo's own pose of every model, as ROS transforms on /ground_truth.
+    # NOT /tf: this is the simulator's truth, for measuring how well the robot's own estimate did.
+    # The topic name carries the world name, so it must match the world argument.
+    ground_truth = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='ground_truth_bridge',
+        arguments=['/world/flat/pose/info@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V'],
+        remappings=[('/world/flat/pose/info', '/ground_truth')],
         parameters=[{'use_sim_time': True}],
         output='screen',
     )
@@ -80,6 +97,7 @@ def generate_launch_description():
         gazebo,
         robot_state_publisher,
         bridge,
+        ground_truth,
         spawn,
         # Controllers can only load after the robot (and its ros2_control plugin) exists.
         RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[joint_state_broadcaster])),

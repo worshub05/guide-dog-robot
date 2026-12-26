@@ -11,7 +11,7 @@
   <xacro:property name="body_l" value="0.40"/>
   <xacro:property name="body_w" value="0.20"/>
   <xacro:property name="body_h" value="0.10"/>
-  <xacro:property name="body_m" value="4.61"/>  <!-- was 6.0; the head takes 1.39 kg -->
+  <xacro:property name="body_m" value="4.30"/>  <!-- was 6.0; head 1.39 kg + sensors 0.31 kg -->
 
   <xacro:property name="hip_x" value="0.17"/>     <!-- hip joint distance from body centre, forward/back -->
   <xacro:property name="hip_y" value="0.06"/>     <!-- hip joint distance from body centre, sideways -->
@@ -272,6 +272,98 @@
       <xacro:box_inertia m="0.15" x="0.04" y="0.04" z="0.13"/>
     </inertial>
   </link>
+
+  <!-- ===== Sensors (Day 14) =====
+       Camera on the HEAD: a neck exists so the dog can look around, and only a depth camera can see a
+       DROP. Mounted 0.16 m above the trunk centre with a built-in 15 degree downward tilt, which puts
+       the near edge of its floor view at 0.44 m; the neck can sweep that from under its chin to 2.35 m.
+       LiDAR on the TRUNK: SLAM wants a scan frame that does not swing when the dog glances sideways,
+       and mass at the trunk centre costs the stability margin nothing. Masses must match
+       robo_dog/dog_body.py SENSOR_PARTS. -->
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="head"/>
+    <child link="camera_link"/>
+    <origin xyz="0.07 0 0.06" rpy="0 0.2618 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.02 0.06 0.02"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <inertial>
+      <mass value="0.06"/>
+      <xacro:box_inertia m="0.06" x="0.02" y="0.06" z="0.02"/>
+    </inertial>
+  </link>
+
+  <!-- ROS cameras look along +z with +x right and +y down; the link above looks along +x. -->
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+  <link name="camera_optical_frame"/>
+
+  <joint name="lidar_joint" type="fixed">
+    <parent link="trunk"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 0.10"/>
+  </joint>
+
+  <link name="lidar_link">
+    <visual>
+      <geometry><cylinder radius="0.035" length="0.04"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <inertial>
+      <mass value="0.25"/>
+      <xacro:box_inertia m="0.25" x="0.07" y="0.07" z="0.04"/>
+    </inertial>
+  </link>
+
+  <gazebo reference="camera_link">
+    <sensor name="depth_camera" type="rgbd_camera">
+      <topic>camera</topic>
+      <gz_frame_id>camera_optical_frame</gz_frame_id>
+      <update_rate>15</update_rate>
+      <always_on>true</always_on>
+      <camera>
+        <!-- 75.6 deg horizontal on a 4:3 image gives exactly 60 deg vertical, which is the number
+             the blind-zone geometry in robo_dog/sensing.py is computed from. -->
+        <horizontal_fov>1.32</horizontal_fov>
+        <image><width>320</width><height>240</height><format>R8G8B8</format></image>
+        <clip><near>0.05</near><far>8.0</far></clip>
+        <optical_frame_id>camera_optical_frame</optical_frame_id>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <topic>scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <update_rate>10</update_rate>
+      <always_on>true</always_on>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>${-pi}</min_angle>
+            <max_angle>${pi}</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <min_angle>0</min_angle>
+            <max_angle>0</max_angle>
+          </vertical>
+        </scan>
+        <range><min>0.12</min><max>10.0</max><resolution>0.01</resolution></range>
+      </lidar>
+    </sensor>
+  </gazebo>
 
   <!-- ===== IMU: a massless frame on the trunk carrying a Gazebo IMU sensor ===== -->
   <joint name="imu_joint" type="fixed">

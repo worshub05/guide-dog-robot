@@ -27,3 +27,4 @@ and guides its user by a handle.
 - Day 11: IMU balance and heading feedback, the first closed loops ([notes](docs/day11_balance_feedback.md))
 - Day 12: run metrics and a balance gain sweep ([notes](docs/day12_tuning.md))
 - Day 13: a dog's body, and the centre-of-mass error it exposed ([notes](docs/day13_dog_body.md))
+- Day 14: depth camera and LiDAR, and the blind zones they leave ([notes](docs/day14_sensors.md))
