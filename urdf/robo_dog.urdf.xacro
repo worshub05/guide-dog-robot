@@ -232,13 +232,17 @@
       <geometry><box size="0.07 0.055 0.045"/></geometry>
       <material name="dark_grey"/>
     </visual>
+    <!-- Ears lowered from z 0.10 to 0.07. At 0.10 their tops reached trunk z 0.231 and sat in the
+         LiDAR's 0.22 scan plane, returning 0.281 m on 6 of 360 rays at +/-9.5 degrees. A gpu_lidar
+         renders against the VISUAL scene, not the collision scene, so geometry with no collision
+         still blocks rays. At 0.07 they top out at 0.201, clearing the plane by 19 mm. -->
     <visual>
-      <origin xyz="0.01 0.045 0.10" rpy="-0.25 0 0"/>
+      <origin xyz="0.01 0.045 0.07" rpy="-0.25 0 0"/>
       <geometry><box size="0.025 0.015 0.06"/></geometry>
       <material name="dark_grey"/>
     </visual>
     <visual>
-      <origin xyz="0.01 -0.045 0.10" rpy="0.25 0 0"/>
+      <origin xyz="0.01 -0.045 0.07" rpy="0.25 0 0"/>
       <geometry><box size="0.025 0.015 0.06"/></geometry>
       <material name="dark_grey"/>
     </visual>
@@ -281,10 +285,12 @@
        and mass at the trunk centre costs the stability margin nothing. Masses must match
        robo_dog/dog_body.py SENSOR_PARTS. -->
 
+  <!-- AT THE MUZZLE TIP. It started 6.5 cm behind the muzzle front and spent the lower half of
+       every frame looking at the dog's own snout: the simulator reported 0.051 m, its near clip plane. -->
   <joint name="camera_joint" type="fixed">
     <parent link="head"/>
     <child link="camera_link"/>
-    <origin xyz="0.07 0 0.06" rpy="0 0.2618 0"/>
+    <origin xyz="0.145 0 0.03" rpy="0 0.2618 0"/>
   </joint>
 
   <link name="camera_link">
@@ -306,15 +312,25 @@
   </joint>
   <link name="camera_optical_frame"/>
 
+  <!-- ON A MAST, clearing the head. At 0.10 the scan plane sat at 0.38 m and clipped the top of the
+       neck at 0.385 m, returning 0.210 m across 30 of 360 rays straight ahead: a 30 degree blind wedge
+       in the most important direction. At 0.22 the plane is 0.50 m up, above the head's collision box
+       at 0.455 m. The price is being blind to anything under 0.50 m rather than 0.38 m. -->
   <joint name="lidar_joint" type="fixed">
     <parent link="trunk"/>
     <child link="lidar_link"/>
-    <origin xyz="0 0 0.10"/>
+    <origin xyz="0 0 0.22"/>
   </joint>
 
   <link name="lidar_link">
     <visual>
       <geometry><cylinder radius="0.035" length="0.04"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <!-- the mast it stands on, down to the top of the trunk (massless: the 0.25 kg covers both) -->
+    <visual>
+      <origin xyz="0 0 -0.095"/>
+      <geometry><cylinder radius="0.012" length="0.15"/></geometry>
       <material name="dark_grey"/>
     </visual>
     <inertial>

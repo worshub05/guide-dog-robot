@@ -13,19 +13,32 @@ Two sensors, mounted in deliberately different places:
                                  sideways, and the trunk centre is where mass costs the stability
                                  margin nothing (dog_body.py)
 
+Both mounts were MOVED after the first simulator check, which found the dog looking at itself:
+
+  the camera read 0.051 m (its near clip plane) across the lower frame, because the muzzle stuck out
+  6.5 cm in front of it and only 2.8 cm below. It now sits AT the muzzle tip, so no part of the dog is
+  in front of it.
+
+  the LiDAR returned 0.210 m across 30 of 360 rays, centred on straight ahead, because its plane at
+  0.38 m clipped the top of the neck at 0.385 m. It now sits on a mast at 0.50 m, clearing the head's
+  collision box at 0.455 m. The cost is 12 cm more blindness to low obstacles; the gain is losing a
+  30 degree blind wedge in the one direction that matters most. The camera is the obstacle sensor
+  anyway, so the trade is worth it.
+
 Numbers here must match urdf/robo_dog.urdf.xacro.
 """
 import math
 
 TRUNK_HEIGHT = 0.28        # m, trunk centre above the floor at the 0.26 m stand (+0.02 foot radius)
 
-CAMERA_MOUNT_Z = 0.16      # m above the trunk centre, on the head
+CAMERA_MOUNT_X = 0.425     # m ahead of the trunk centre: AT THE MUZZLE TIP, see below
+CAMERA_MOUNT_Z = 0.13      # m above the trunk centre, on the head
 CAMERA_TILT = math.radians(15)   # built-in downward tilt at the neutral head pose
 CAMERA_VFOV = math.radians(60)
 CAMERA_HFOV = 1.32         # rad (75.6 deg), chosen so a 320x240 image gives exactly 60 deg vertically
 CAMERA_RANGE = 8.0         # m
 
-LIDAR_MOUNT_Z = 0.10       # m above the trunk centre
+LIDAR_MOUNT_Z = 0.22       # m above the trunk centre, on a mast that clears the head
 LIDAR_RANGE = 10.0         # m
 
 NECK_TILT_MIN = -0.6       # rad, looking up

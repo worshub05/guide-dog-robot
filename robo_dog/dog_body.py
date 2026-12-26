@@ -27,8 +27,8 @@ HEAD_PARTS = [
     ('neck', 0.40, (0.23, 0.000, 0.07)),
     ('head', 0.70, (0.31, 0.000, 0.13)),
     ('muzzle', 0.10, (0.38, 0.000, 0.11)),
-    ('ear_left', 0.02, (0.29, 0.045, 0.20)),
-    ('ear_right', 0.02, (0.29, -0.045, 0.20)),
+    ('ear_left', 0.02, (0.29, 0.045, 0.17)),    # lowered to clear the LiDAR's scan plane
+    ('ear_right', 0.02, (0.29, -0.045, 0.17)),
     ('tail', 0.15, (-0.24, 0.000, 0.08)),
 ]
 
@@ -36,12 +36,12 @@ HEAD_PARTS = [
 # The LiDAR goes on the TRUNK because SLAM wants a sensor frame that does not swing when the dog
 # glances sideways, and because the trunk centre is where mass costs the stability margin nothing.
 SENSOR_PARTS = [
-    ('depth_camera', 0.06, (0.35, 0.000, 0.16)),
-    ('lidar', 0.25, (0.00, 0.000, 0.10)),
+    ('depth_camera', 0.06, (0.425, 0.000, 0.13)),   # at the muzzle tip: it was seeing its own snout
+    ('lidar', 0.25, (0.000, 0.000, 0.22)),         # on a mast: it was seeing its own neck
 ]
 
 TOTAL_MASS = 12.40           # kg, unchanged from Day 1
-COM_OFFSET_X = 0.0056        # m, centre of mass ahead of the trunk centre at the neutral stand
+COM_OFFSET_X = 0.0060        # m, centre of mass ahead of the trunk centre at the neutral stand
 COM_OFFSET_X_NO_SENSORS = 0.0039  # m, the Day 13 figure, before the camera went on the head
 COM_OFFSET_X_NO_HEAD = -0.0221   # m, what it was before the head was added (behind the centre)
 
