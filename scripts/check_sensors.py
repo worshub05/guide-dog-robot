@@ -104,6 +104,7 @@ class Check(Node):
               f'{math.degrees(CAMERA_VFOV):.0f} deg vertical view')
         if trunk < 0.24:
             print('  NOTE: the dog is crouched. Run `stand` or `walk` for the standing geometry.')
+        self._ratios = []
         print(f'  {"row":>9} {"angle below horiz":>18} {"measured":>10} {"predicted":>10}')
         for frac, label in ((0.5, 'centre'), (0.75, '3/4 down'), (0.98, 'bottom'), (0.02, 'top')):
             row = min(msg.height - 1, max(0, int(frac * msg.height)))
@@ -118,6 +119,16 @@ class Check(Node):
             got = 'inf/nan' if (math.isinf(value) or math.isnan(value)) else f'{value:.3f} m'
             exp = 'nothing' if math.isinf(pred) or pred < 0 else f'{pred:.3f} m'
             print(f'  {label:>9} {math.degrees(ang):17.1f}  {got:>10} {exp:>10}')
+            if (not math.isinf(pred) and pred > 0 and not math.isinf(value)
+                    and not math.isnan(value) and value > 0):
+                self._ratios.append(value / pred)
+        if self.trunk_z is None and len(self._ratios) >= 2:
+            lo, hi = min(self._ratios), max(self._ratios)
+            if hi < 0.9 and (hi - lo) < 0.12:
+                guess = trunk * sum(self._ratios) / len(self._ratios)
+                print(f'  >>> every row reads about {100 * hi:.0f}% of predicted, by a consistent')
+                print(f'      factor. That is not a geometry error: the body is near {guess:.2f} m,')
+                print('      not 0.28 m, so the dog is crouched. Run `odom` and `stand` and retry.')
         near = h / math.tan(CAMERA_TILT + CAMERA_VFOV / 2)
         print(f'  the floor is invisible nearer than {near:.2f} m ahead '
               f'({floor_view()[0]:.2f} m when standing)')
@@ -139,11 +150,14 @@ class Check(Node):
         print(f'  {len(finite)} of {n} rays returned something. Closest:')
         for r, a in finite[:5]:
             print(f'    {r:6.3f} m at {math.degrees(a):+7.1f} deg')
-        if finite[0][0] < 0.6:
-            print('  >>> SELF-OCCLUSION: a return this close on an empty floor is the dog seeing')
-            print('      its own body. The bearing says which part: 0 deg is the neck or head,')
-            print('      about +/-9 deg is the ears. Remember a gpu_lidar renders against the VISUAL')
-            print('      scene, so geometry with no collision still blocks rays.')
+        if finite[0][0] < 0.35:
+            print('  >>> SELF-OCCLUSION: nothing in the world can be this close to the LiDAR, so')
+            print('      this is the dog seeing its own body. The bearing says which part: 0 deg is')
+            print('      the neck or head, about +/-9 deg the ears. A gpu_lidar renders against the')
+            print('      VISUAL scene, so geometry with no collision still blocks rays.')
+        else:
+            print('  nothing implausibly close: no self-occlusion. (In the house, 0.54 m at +/-90 deg')
+            print('   is the corridor walls, whose inner faces are exactly 0.54 m from the centre.)')
 
 
 def main():
