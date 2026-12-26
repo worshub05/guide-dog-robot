@@ -26,3 +26,4 @@ and guides its user by a handle.
 - Day 10: simulation clock, every node on use_sim_time ([notes](docs/day10_simulation_clock.md))
 - Day 11: IMU balance and heading feedback, the first closed loops ([notes](docs/day11_balance_feedback.md))
 - Day 12: run metrics and a balance gain sweep ([notes](docs/day12_tuning.md))
+- Day 13: a dog's body, and the centre-of-mass error it exposed ([notes](docs/day13_dog_body.md))

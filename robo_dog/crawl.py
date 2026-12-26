@@ -15,6 +15,7 @@ motion (ramp 0 = the neutral stand, ramp 1 = the full gait). A ramp is used to s
 import math
 
 from robo_dog.body import body_pose_joints, nominal_feet
+from robo_dog.dog_body import COM_OFFSET_X
 from robo_dog.gait import foot_offset
 from robo_dog.kinematics import LEGS
 
@@ -105,14 +106,19 @@ def margin_to_polygon(point, support_points):
     return worst
 
 
-def stability_margin(t, step_length, step_height, height=0.26, gain=DEFAULT_GAIN, ramp=1.0):
-    """Static stability margin (m) at phase t: how far the trunk centre is inside the support polygon.
+def stability_margin(t, step_length, step_height, height=0.26, gain=DEFAULT_GAIN, ramp=1.0,
+                     com_x=COM_OFFSET_X, com_y=0.0):
+    """Static stability margin (m) at phase t: how far the CENTRE OF MASS is inside the support polygon.
 
-    Support feet are the ones on the ground; the trunk centre is the sway shift (feet are measured in
-    the same frame). Positive means the dog would not tip if it froze right now.
+    Day 6 used the trunk centre here, which assumed the centre of mass sits there. It does not: see
+    dog_body.py. The real offset is a few millimetres and it decides whether the margin is 14 mm or 3 mm,
+    so it is a parameter now rather than an assumption, defaulting to the measured value.
+
+    Support feet are the ones on the ground. Positive means the dog would not tip if it froze right now.
     """
     nominal = nominal_feet(height)
     offsets = foot_offsets(t, step_length, step_height, ramp)
     support = [(nominal[leg][0] + offsets[leg][0], nominal[leg][1])
                for leg in LEGS if offsets[leg][2] < LIFT_THRESHOLD]
-    return margin_to_polygon(sway_shift(t, height, gain, ramp), support)
+    sx, sy = sway_shift(t, height, gain, ramp)
+    return margin_to_polygon((sx + com_x, sy + com_y), support)

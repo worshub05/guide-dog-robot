@@ -67,6 +67,13 @@ def generate_launch_description():
         output='screen',
     )
 
+    head_controller = Node(
+        package='controller_manager',
+        executable='spawner',
+        arguments=['head_controller'],
+        output='screen',
+    )
+
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value=os.path.join(pkg, 'worlds', 'flat.sdf'),
                               description='Gazebo world file'),
@@ -78,4 +85,6 @@ def generate_launch_description():
         RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[joint_state_broadcaster])),
         RegisterEventHandler(OnProcessExit(target_action=joint_state_broadcaster,
                                            on_exit=[leg_controller])),
+        RegisterEventHandler(OnProcessExit(target_action=leg_controller,
+                                           on_exit=[head_controller])),
     ])

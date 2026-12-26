@@ -8,6 +8,9 @@ controller_manager:
     leg_controller:
       type: position_controllers/JointGroupPositionController
 
+    head_controller:
+      type: position_controllers/JointGroupPositionController
+
 # The order here is the order of the 12 numbers you publish on /leg_controller/commands.
 leg_controller:
   ros__parameters:
@@ -24,3 +27,12 @@ leg_controller:
       - RR_hip_joint
       - RR_thigh_joint
       - RR_calf_joint
+
+# The neck is its OWN controller, deliberately. Every gait node publishes exactly twelve numbers on
+# /leg_controller/commands, so adding the neck to that group would have broken all of them at once.
+# Two numbers here: [pan, tilt] in radians. Positive pan turns the head left, positive tilt looks down.
+head_controller:
+  ros__parameters:
+    joints:
+      - neck_pan_joint
+      - neck_tilt_joint
