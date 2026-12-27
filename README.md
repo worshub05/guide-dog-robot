@@ -29,3 +29,4 @@ and guides its user by a handle.
 - Day 13: a dog's body, and the centre-of-mass error it exposed ([notes](docs/day13_dog_body.md))
 - Day 14: depth camera and LiDAR, and the blind zones they leave ([notes](docs/day14_sensors.md))
 - Day 15: the house, generated from a tested floor plan ([notes](docs/day15_the_house.md))
+- Day 16: the transform tree, checked against the live system, and RViz ([notes](docs/day16_frames_and_rviz.md))
