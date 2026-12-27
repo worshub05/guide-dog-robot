@@ -62,7 +62,9 @@ FURNITURE = [
     ('chair_west',   (-0.10, 1.60), (0.45, 0.45), 0.90),
     ('chair_east',   (1.70, 1.60), (0.45, 0.45), 0.90),
     ('bath',         (5.50, 2.50), (1.70, 0.75), 0.55),
-    ('shoe_box',     (2.00, -0.40), (0.40, 0.25), 0.15),   # a trip hazard in the corridor
+    ('shoe_box',     (2.00, -0.28), (0.40, 0.25), 0.15),   # a trip hazard in the corridor,
+                                                           # kept clear of the wall so that its
+                                                           # ABSENCE from the map is measurable
 ]
 
 # Where "find the kitchen" means. (x, y, yaw the dog should face on arrival)

@@ -30,3 +30,4 @@ and guides its user by a handle.
 - Day 14: depth camera and LiDAR, and the blind zones they leave ([notes](docs/day14_sensors.md))
 - Day 15: the house, generated from a tested floor plan ([notes](docs/day15_the_house.md))
 - Day 16: the transform tree, checked against the live system, and RViz ([notes](docs/day16_frames_and_rviz.md))
+- Day 17: SLAM — map predictions, config, and the debugging that took longer than the code ([notes](docs/day17_slam.md))
