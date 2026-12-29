@@ -1,36 +1,40 @@
-"""Run slam_toolbox against the dog's LiDAR, building a map of the house.
+"""Online async SLAM for the house.
 
-    ros2 launch robo_dog slam.launch.py
-
-Needs, and does not start: the simulation (homestart.sh) and the odom node. slam_toolbox consumes
-/scan in the lidar_link frame and odom -> base_link as its motion guess, then publishes map -> odom on
-top, which is the correction to the dead reckoning that Day 9 deliberately left drifting.
-
-Drive the dog around to build the map, then save it:
-    ros2 run nav2_map_server map_saver_cli -f ~/robodog_ws/maps/home
+Why this includes another launch file instead of spawning the node:
+slam_toolbox's async node is a LIFECYCLE node. Starting it with a plain
+launch_ros Node() registers the name in the graph and then leaves it in the
+'unconfigured' state forever - no /map publisher, no /scan subscription, and
+no log output at all, which is a very quiet way to fail. The transitions to
+'configured' and 'active' have to be driven by something. slam_toolbox ships
+a launch file that does exactly that, so we pass our parameters to theirs
+rather than re-implement the lifecycle handling and keep it in step by hand.
 """
-import os
-
-from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    pkg = get_package_share_directory('robo_dog')
-    params = os.path.join(pkg, 'config', 'slam.yaml')
-
-    slam = Node(
-        package='slam_toolbox',
-        executable='async_slam_toolbox_node',
-        name='slam_toolbox',
-        parameters=[params, {'use_sim_time': LaunchConfiguration('use_sim_time')}],
-        output='screen',
-    )
+    use_sim_time = LaunchConfiguration('use_sim_time')
+    slam_params_file = LaunchConfiguration('slam_params_file')
 
     return LaunchDescription([
-        DeclareLaunchArgument('use_sim_time', default_value='true'),
-        slam,
+        DeclareLaunchArgument(
+            'use_sim_time', default_value='true',
+            description='Gazebo publishes /clock; every node must follow it.'),
+        DeclareLaunchArgument(
+            'slam_params_file',
+            default_value=PathJoinSubstitution(
+                [FindPackageShare('robo_dog'), 'config', 'slam.yaml']),
+            description='Our mapper parameters, derived from the stock ones.'),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(PathJoinSubstitution(
+                [FindPackageShare('slam_toolbox'), 'launch', 'online_async_launch.py'])),
+            launch_arguments={
+                'use_sim_time': use_sim_time,
+                'slam_params_file': slam_params_file,
+            }.items(),
+        ),
     ])

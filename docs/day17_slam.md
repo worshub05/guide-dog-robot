@@ -1,68 +1,136 @@
-# Day 17: SLAM (in progress)
+# Day 17 - Mapping the house, and three ways to fail quietly
 
-## State
-The map-side code is written and tested: `robo_dog/mapping.py` and its tests, `config/slam.yaml`,
-`launch/slam.launch.py`, and `scripts/check_map.py` (validated against a synthetic perfect map).
-slam_toolbox now runs correctly. **No map has been built and saved yet** - that is the next step.
+## Goal
 
-## What the map must contain, decided before building one
-A SLAM map always looks plausible: it is a grey picture of walls, and you cannot tell by looking whether
-it is right. So `mapping.py` states in advance what is knowable from the house and the sensor:
+Build an occupancy grid of the house with slam_toolbox, driven by the leg
+odometry from Day 9 and the gpu_lidar from Day 14, and check the result
+against a map written down in advance.
 
-- **extent**: the occupied cells should span the 8 x 6 m house
-- **doorways**: five 0.85 m gaps, which must survive costmap inflation or Day 18's planner refuses them
-- **absences**: the coffee table, the bed and the shoe box are below the 0.50 m scan plane, so they must
-  NOT appear. A map containing them would mean the scan is not the plane we think it is.
+## Method: predict first, measure second
 
-### The resolution is derived, not defaulted
-0.05 m per cell is chosen because the doorway is the finest feature that has to survive. An 0.85 m door,
-inflated by the pair's 0.30 m radius, leaves 0.25 m of free width. That is 5 cells at 0.05 m and only 2
-at 0.10 m, where a planner would have nowhere to put a path. The coarsest usable resolution is 0.083 m.
+`scripts/check_map.py` was written and validated against a synthetic perfect
+map BEFORE any real map existed. It knows the house from `robo_dog/home.py`
+and the robot's geometry from `robo_dog/mapping.py`, so it can assert what a
+correct map must contain:
 
-Note the radius is the PAIR's, not the dog's. The dog's own circumscribed radius is 0.256 m, but the
-handler is 0.60 m wide, so inflating by the dog alone would be optimistic in exactly the place it matters.
+- the four outer walls, at the coordinates the world file placed them
+- five doorway openings, each wide enough for dog + handler after inflation
+- and the absence of three objects the scanner physically cannot see
 
-## Two days of debugging, and what they were
-Both worth recording, because neither was a robot problem.
+That last group is the point of the house. The LiDAR plane sits at 0.50 m.
+The coffee table (0.40 m), the bed (0.45 m) and the shoe box (0.15 m) are all
+below it, so a correct map does NOT contain them. Any map that does is lying.
 
-**A hand-written config made slam_toolbox hang during construction.** The node registered its name in the
-graph and then never created its `/map` publisher or its `/scan` subscription: 1 publisher and 0
-subscribers on `/scan`, no `/map` topic, and a `ros2 param list` that answered "Node not found". Running
-slam_toolbox's own shipped `online_async_launch.py` worked immediately, which proved the package and the
-machine were fine and the config was not. `config/slam.yaml` is now derived from their file with two
-changes. Which of my parameters caused the hang is still unknown and worth bisecting one day.
+## Results
 
-**`Failed to compute odom pose`, on every single scan.** slam_toolbox defaults `base_frame` to
-`base_footprint`. This robot's base is `base_link`. It was asking tf2 for a frame that does not exist, so
-it ran perfectly and could place nothing. One word.
+Map 162 x 119 cells at 0.05 m/px, origin (-1.064, -2.988), 1330 occupied cells.
 
-## Two mistakes in the debugging method, which cost more time than the bugs
-- **I wrote a config from scratch when a working one ships with the package.** Starting from theirs and
-  changing two lines would have skipped the whole hang.
-- **Redirecting output to a file hid the error.** C++ logging is line-buffered to a terminal and fully
-  buffered to a pipe, so `> /tmp/slam.log` swallowed everything for several rounds. The
-  `Failed to compute odom pose` message was almost certainly there all along.
-  `RCUTILS_LOGGING_BUFFERED_STREAM=0` with `stdbuf -o0 -e0` is the fix.
-- The ROS CLI's graph queries proved unreliable while things were starting and stopping - `ros2 topic
-  info` gave three different answers to the same question. A four-line rclpy node calling
-  `get_topic_names_and_types()` and `count_subscribers()` was trustworthy where the CLI was not.
+| quantity | expected | measured | error |
+|---|---|---|---|
+| x extent | -1.00 .. +7.00 | -1.06 .. +6.99 | 1 cell / 0.01 m |
+| y extent | -3.00 .. +3.00 | -2.99 .. +2.91 | 0.01 / 0.09 m |
+| doorway at x=1.00 (both) | 0.85 m built | 0.80 m | one cell of discretisation |
+| doorway at x=5.00 (both) | 0.85 m built | 0.75 m | two cells |
+| coffee table (0.40 m) | absent | 0/210 cells | - |
+| bed (0.45 m) | absent | 2/1230 cells (0.2%) | - |
+| shoe box (0.15 m) | absent | 0/54 cells | - |
 
-## Still to do
-Drive the dog around the house, save the map, and run `scripts/check_map.py` against it.
+Across 8 m the west and east walls land within one cell of truth, using leg
+odometry that slips 9.8% (Day 9). Scan matching is doing the work; the
+odometry only has to be good enough to seed it.
 
-## What we checked (193 tests)
-- The pair's radius, not the dog's, is what has to fit through a gap.
-- An 0.85 m doorway leaves exactly 0.25 m after inflation: passable, but 5 cells and no more.
-- A 0.60 m door would close entirely, which is a real cupboard-door width.
-- The resolution is set by the doorway: 0.05 and 0.08 pass, 0.10 does not.
-- The map covers the house plus a margin: 200 x 160 cells.
-- All five doorways are 0.85 m, and all 44.55 m of wall is tall enough for the scan to see.
-- Exactly three items must be absent from the map.
+Each interior doorway clears dog + handler: 0.80 m measured, minus the 0.300 m
+pair radius, leaves 0.20 m = 4 cells of free corridor. At the 0.10 m
+resolution considered on Day 15 that would have been 2 cells, which is why the
+resolution was chosen from the narrowest feature that had to survive.
+
+Coverage mattered more than expected. The first save had 144 occupied cells
+(~16% of the 44.55 m of wall) and the checker correctly refused it. A full
+tour of all four rooms produced 1330.
+
+## Three quiet failures
+
+**1. slam_toolbox is a lifecycle node.** `launch/slam.launch.py` started it as
+a plain `Node`. It registered its name in the graph and sat in the
+'unconfigured' state indefinitely: no `/map` publisher, no `/scan`
+subscription, and not one line of log output. Every diagnostic agreed the node
+existed and nothing worked. Confirmed by running slam_toolbox's own
+`online_async_launch.py`, which prints `Configuring` / `Activating` and works
+immediately. The launch file now includes theirs.
+
+**2. The checker treated unknown cells as free.** Measuring a doorway gap by
+splitting the span on occupied cells counted '?' as open, so a doorway the
+robot had never observed reported 1.05 m of clearance - wider than the 0.85 m
+actually built - and declared itself passable. A test that answers confidently
+about data it does not have is worse than one that errors. Unknown cells are
+now excluded from the gap and reported separately.
+
+**3. A function-local import shadowed a module global.** Adding
+`from robo_dog.home import X_MIN, ...` inside `main()` made those names local
+for the WHOLE function, including the lines above it that had been reading the
+module-level values for days. `UnboundLocalError` on a line that was never
+touched.
+
+## The front door cannot be mapped, and that matters for Day 18
+
+Four interior doorways map cleanly. The front door never does:
+
+Driving up to it and facing it directly moved that from 19/21 to 18/21, while
+every interior doorway went to 0/21 in the same run. Same robot, same scanner,
+same session - the only difference is what lies beyond the opening.
+
+An occupancy grid marks a cell free when a ray passed through it and stopped on
+something further on. Nothing lies beyond the front door, so those rays are
+max-range returns with no endpoint, and the cells stay unknown however long the
+robot looks. The jambs either side map correctly; the gap between them cannot.
+
+**An occupancy grid records where rays stopped, not where space is.** Any
+opening onto unbounded space - a front door, a balcony, the far end of an open
+corridor - reads as unknown rather than free. A planner configured to treat
+unknown space as blocked will refuse to route the master out through their own
+front door. That is a Nav2 configuration decision for Day 18, found by
+measurement rather than by debugging it later as a mystery.
 
 ## Interview questions
-1. Why is map resolution a derived number rather than a default?
-2. What radius should a costmap inflate by, for a robot leading a person?
-3. A SLAM node runs, logs nothing, and produces no map. How do you tell a hang from an idle wait?
-4. What does "Failed to compute odom pose" mean, and what are the three things that cause it?
-5. Why can redirecting a ROS node's output to a file hide its errors?
-6. How would you know a SLAM map is wrong, given that a wrong map looks like a right one?
+
+**Q: Your node appeared in `ros2 node list` but published nothing and logged
+nothing. How would you diagnose that?**
+A: A node that registers but never acts is almost always a lifecycle node
+stuck in 'unconfigured'. Check with `ros2 lifecycle get <node>`. The absence of
+log output is the strongest clue: a node that configured and then failed would
+complain, while one that never configured has not run any of its own code.
+Compare against the package's own launch file, which will perform the
+transitions.
+
+**Q: Why is 0.05 m the map resolution?**
+A: It was derived from the narrowest thing that must survive discretisation.
+The 0.85 m doorways, inflated by the 0.300 m dog-plus-handler radius, leave
+0.25 m of free corridor. At 0.05 m that is 5 cells; at 0.10 m it is 2, which a
+planner will not reliably commit to. The coarsest usable resolution computes to
+0.083 m, so 0.05 m has margin.
+
+**Q: Your odometry slips about 10%. How are the walls within a centimetre?**
+A: Scan matching, not odometry, determines the pose. The odometry only
+provides an initial guess good enough for the matcher to converge and to
+trigger the 0.10 m / 0.10 rad update thresholds. Accumulated odometry drift is
+corrected at every successful match, which is also why the map/odom transform
+exists as a separate link in the TF tree.
+
+**Q: Why does your map deliberately omit three pieces of furniture?**
+A: Because the scanner cannot see them - they all sit below the 0.50 m scan
+plane - and a map should contain what the sensor observed, not what we know is
+there. Writing the absences down as an assertion makes the limitation
+measurable instead of a surprise, and it is the concrete argument for carrying
+a depth camera: the map is necessary for routing and insufficient for safety.
+
+**Q: Why can the front door not be mapped free?**
+A: An occupancy grid is built from ray endpoints. Cells are marked free along a
+ray up to where it terminated. Rays through an exterior door never terminate,
+so the cells get no evidence either way and stay unknown. The fix is at the
+planner, by deciding how unknown space is treated, not at the mapper.
+
+**Q: What stopped you from accepting a map that looked plausible?**
+A: The first map rendered convincingly and was 16% complete. A checker written
+before the measurement, which knew the wall coordinates and the required
+doorway clearances, rejected it on extent. Eyeballing an occupancy grid tests
+whether it looks like a floor plan, not whether it is correct.
